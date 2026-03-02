@@ -3,16 +3,20 @@ from random import randint
 import allure
 import pytest
 from playwright.sync_api import Page, expect
+from pytest_check import check
 
 pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
-
+@allure.epic("UI")
+@allure.feature("dev-cinescope.coconutqa.ru")
+@allure.label("qa_name", "Viktor")
 class TestCinescope:
     """Тесты для dev-cinescope.coconutqa.ru — регистрация, логин."""
 
     @pytest.mark.smoke
     @pytest.mark.smoke_register
-    def test_text_box(self, page: Page):
+    def test_register_by_name_locators(self, page: Page):
+        """Регистрация: локаторы по name."""
         with allure.step("Открыть страницу регистрации"):
             page.goto('https://dev-cinescope.coconutqa.ru/register')
         user_email = f'test_{randint(1, 9999)}@email.qa'
@@ -26,7 +30,73 @@ class TestCinescope:
         with allure.step("Дождаться редиректа на страницу логина"):
             page.wait_for_url('https://dev-cinescope.coconutqa.ru/login')
         with allure.step("Проверить сообщение «Подтвердите свою почту»"):
-            expect(page.get_by_text("Подтвердите свою почту"), soft=True).to_be_visible(visible=True)
+            with check:
+                expect(page.get_by_text("Подтвердите свою почту")).to_be_visible()
 
+    def test_register_by_css(self, page: Page):
+        """Регистрация: CSS-селекторы."""
+        with allure.step("Открыть страницу регистрации"):
+            page.goto('https://dev-cinescope.coconutqa.ru/register')
+        user_email = f'test_{randint(1, 9999)}@email.qa'
+        with allure.step("Заполнить форму (CSS)"):
+            page.locator('input[name="fullName"]').fill('Жмышенко Валерий Альбертович')
+            page.locator('input[name="email"]').fill(user_email)
+            page.locator('input[name="password"]').fill('qwerty123Q')
+            page.locator('input[name="passwordRepeat"]').fill('qwerty123Q')
+        with allure.step("Нажать кнопку (CSS по тексту)"):
+            page.locator('button:has-text("Зарегистрироваться")').click()
+        with allure.step("Дождаться редиректа и проверить сообщение"):
+            page.wait_for_url('https://dev-cinescope.coconutqa.ru/login')
+            with check:
+                expect(page.locator('text=Подтвердите свою почту')).to_be_visible()
 
+    def test_register_by_xpath(self, page: Page):
+        """Регистрация: XPath."""
+        with allure.step("Открыть страницу регистрации"):
+            page.goto('https://dev-cinescope.coconutqa.ru/register')
+        user_email = f'test_{randint(1, 9999)}@email.qa'
+        with allure.step("Заполнить форму (XPath)"):
+            page.locator('//input[@name="fullName"]').fill('Жмышенко Валерий Альбертович')
+            page.locator('//input[@name="email"]').fill(user_email)
+            page.locator('//input[@name="password"]').fill('qwerty123Q')
+            page.locator('//input[@name="passwordRepeat"]').fill('qwerty123Q')
+        with allure.step("Нажать кнопку (XPath по тексту)"):
+            page.locator('//button[contains(text(), "Зарегистрироваться")]').click()
+        with allure.step("Дождаться редиректа и проверить сообщение"):
+            page.wait_for_url('https://dev-cinescope.coconutqa.ru/login')
+            with check:
+                expect(page.locator('//*[contains(text(), "Подтвердите свою почту")]')).to_be_visible()
 
+    def test_register_by_role_and_placeholder(self, page: Page):
+        """Регистрация: get_by_role и get_by_placeholder."""
+        with allure.step("Открыть страницу регистрации"):
+            page.goto('https://dev-cinescope.coconutqa.ru/register')
+        user_email = f'test_{randint(1, 9999)}@email.qa'
+        with allure.step("Заполнить форму (role/placeholder)"):
+            page.get_by_placeholder("Имя Фамилия Отчество").fill('Жмышенко Валерий Альбертович')
+            page.get_by_placeholder("Email").fill(user_email)
+            page.get_by_placeholder("Пароль", exact=True).first.fill('qwerty123Q')
+            page.get_by_placeholder("Повторите пароль").fill('qwerty123Q')
+        with allure.step("Нажать кнопку по роли"):
+            page.get_by_role('button', name='Зарегистрироваться').click()
+        with allure.step("Дождаться редиректа и проверить сообщение"):
+            page.wait_for_url('https://dev-cinescope.coconutqa.ru/login')
+            with check:
+                expect(page.get_by_text("Подтвердите свою почту")).to_be_visible()
+
+    def test_register_by_mixed_selectors(self, page: Page):
+        """Регистрация: комбинированные локаторы (type, nth, get_by_text)."""
+        with allure.step("Открыть страницу регистрации"):
+            page.goto('https://dev-cinescope.coconutqa.ru/register')
+        user_email = f'test_{randint(1, 9999)}@email.qa'
+        with allure.step("Заполнить форму (смешанные селекторы)"):
+            page.locator('[name="fullName"]').fill('Жмышенко Валерий Альбертович')
+            page.locator('input[type="email"]').fill(user_email)
+            page.locator('input[type="password"]').nth(0).fill('qwerty123Q')
+            page.locator('input[type="password"]').nth(1).fill('qwerty123Q')
+        with allure.step("Нажать кнопку по тексту"):
+            page.locator('button:has-text("Зарегистрироваться")').click()
+        with allure.step("Дождаться редиректа и проверить сообщение"):
+            page.wait_for_url('https://dev-cinescope.coconutqa.ru/login')
+            with check:
+                expect(page.get_by_text("Подтвердите свою почту")).to_be_visible()
