@@ -1,3 +1,4 @@
+import os
 from typing import Generator
 
 import allure
@@ -6,6 +7,9 @@ from playwright.sync_api import Browser, BrowserContext, Page, Playwright
 
 from common.tools import Tools
 from constants import DEFAULT_UI_TIMEOUT
+from models.page_object_models import CinescopRegisterPage
+from models.pydantic_models import RegisteredUser
+from utils.data_generator import DataGenerator
 
 
 @pytest.fixture(scope="session")
@@ -37,4 +41,18 @@ def page(context: BrowserContext) -> Generator[Page, None, None]:
         page_instance = context.new_page()
     yield page_instance
     with allure.step("Закрытие страницы"):
-        page_instance.close()  
+        page_instance.close()
+
+
+@pytest.fixture(scope="function")
+def registered_user(page: Page) -> RegisteredUser:
+    """Регистрирует нового пользователя на dev-cinescope и возвращает email и пароль."""
+    with allure.step("Регистрация тестового пользователя"):
+        register_page = CinescopRegisterPage(page)
+        register_page.open()
+        email = DataGenerator.generate_random_email()
+        password = DataGenerator.generate_random_password()
+        name = DataGenerator.generate_random_name()
+        register_page.register(f"Test {name}", email, password, password)
+        register_page.assert_was_redirect_to_login_page()
+    return RegisteredUser(email=email, password=password)

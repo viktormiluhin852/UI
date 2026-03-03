@@ -14,3 +14,4 @@ __pycache__/
 /files/playwright_trace/*
 /files/screenshots/*
 /resources/*
+*.png
